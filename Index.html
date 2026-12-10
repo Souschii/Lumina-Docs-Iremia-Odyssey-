@@ -1,0 +1,2286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lumina Health Clinic — Collaborative Medical Document Generator</title>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+  :root {
+    --teal: #126b69;
+    --teal2: #1d8b83;
+    --ink: #203334;
+    --muted: #687879;
+    --line: #dce7e5;
+    --paper: #ffffff;
+    --bg: #f2f6f6;
+    --gold: #d7b85b;
+    --danger: #b83b3b;
+    --danger-bg: #fff5f5;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.45 Inter, "Segoe UI", Arial, sans-serif;
+  }
+
+  /* Top Navigation Bar */
+  header.top {
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand img {
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+    border-radius: 8px;
+  }
+
+  .brand strong {
+    display: block;
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    color: var(--teal);
+  }
+
+  .brand small {
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .sync-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #e7f4f1;
+    color: var(--teal);
+    border: 1px solid #c3e2dc;
+  }
+
+  .sync-badge.syncing {
+    background: #fef9e7;
+    color: #9a6b16;
+    border-color: #f3e0a8;
+  }
+
+  .sync-badge.offline {
+    background: #f5f5f5;
+    color: #666;
+    border-color: #ddd;
+  }
+
+  .sync-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #1ca37d;
+    display: inline-block;
+  }
+
+  .sync-badge.syncing .sync-dot {
+    background: #e09f1f;
+    animation: pulse 1s infinite;
+  }
+
+  .sync-badge.offline .sync-dot {
+    background: #888;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  .top-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .room-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #f5f9f8;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .room-pill span {
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .room-pill input {
+    width: 115px;
+    padding: 4px 7px;
+    font-size: 12px;
+    border-radius: 5px;
+    font-weight: 600;
+    color: var(--teal);
+  }
+
+  button, .btn {
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-weight: 650;
+    cursor: pointer;
+    background: var(--teal);
+    color: white;
+    font-family: inherit;
+    font-size: 13px;
+    transition: filter 0.15s ease, transform 0.05s ease;
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .secondary {
+    background: #e7f1ef;
+    color: var(--teal);
+  }
+
+  .outline {
+    background: #fff;
+    color: var(--teal);
+    border: 1px solid var(--line);
+  }
+
+  .danger {
+    background: #fff;
+    color: var(--danger);
+    border: 1px solid #eccaca;
+  }
+
+  .danger:hover {
+    background: var(--danger-bg);
+  }
+
+  button:hover:not(:disabled) {
+    filter: brightness(0.96);
+  }
+
+  .btn-sm {
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+
+  /* Main Two-Column App Layout */
+  .app {
+    max-width: 1620px;
+    margin: auto;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: minmax(370px, 0.94fr) minmax(440px, 1.06fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .panel {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 5px 20px #163c3a0a;
+  }
+
+  .panel-head {
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .panel-head h2 {
+    margin: 0;
+    font-size: 16px;
+  }
+
+  .panel-body {
+    padding: 18px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    background: #f1f6f5;
+    padding: 5px;
+    border-radius: 9px;
+  }
+
+  .tab {
+    background: transparent;
+    color: var(--muted);
+    padding: 7px 12px;
+  }
+
+  .tab.active {
+    background: white;
+    color: var(--teal);
+    box-shadow: 0 1px 4px #0001;
+  }
+
+  /* Form Sections */
+  .section {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin: 0 0 14px;
+    overflow: hidden;
+  }
+
+  .section h3 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--teal);
+    background: #f5f9f8;
+    margin: 0;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .section-content {
+    padding: 12px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+
+  .field {
+    min-width: 0;
+  }
+
+  .field.full {
+    grid-column: 1 / -1;
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 650;
+    color: #536566;
+    margin-bottom: 5px;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    border: 1px solid #cedbd9;
+    border-radius: 7px;
+    padding: 9px 10px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    outline: none;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--teal2);
+    box-shadow: 0 0 0 3px #1d8b8318;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 72px;
+  }
+
+  .hint {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .form-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    background: #f5f9f8;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+
+  .inline-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--teal);
+  }
+
+  .inline-check input {
+    width: auto;
+    margin: 0;
+  }
+
+  /* Document Paper Preview */
+  .preview-wrap {
+    padding: 18px;
+    background: #edf3f2;
+    overflow: auto;
+  }
+
+  .paper {
+    background: white;
+    color: #253536;
+    width: 100%;
+    max-width: 850px;
+    min-height: 1050px;
+    margin: 0 auto;
+    box-shadow: 0 4px 22px #173c3a18;
+    padding: 42px 48px 75px;
+    position: relative;
+    font-family: Arial, sans-serif;
+  }
+
+  .paper-head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    border-bottom: 3px solid var(--teal);
+    padding-bottom: 17px;
+  }
+
+  .paper-logo {
+    width: 94px;
+    height: 94px;
+    object-fit: contain;
+  }
+
+  .clinic-name {
+    font-size: 23px;
+    letter-spacing: 0.06em;
+    color: var(--teal);
+    font-weight: 800;
+  }
+
+  .clinic-meta {
+    font-size: 11px;
+    color: #687879;
+    margin-top: 4px;
+  }
+
+  .doc-title {
+    text-align: center;
+    margin: 25px 0 18px;
+    font-size: 19px;
+    letter-spacing: 0.1em;
+    color: #254b4a;
+    text-transform: uppercase;
+  }
+
+  .doc-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 11px;
+    margin-bottom: 18px;
+    color: #4b5d5d;
+  }
+
+  .doc-section {
+    margin: 15px 0;
+  }
+
+  .doc-section h4 {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--teal);
+    border-bottom: 1px solid #d7e4e1;
+    padding-bottom: 5px;
+    margin: 0 0 8px;
+  }
+
+  .doc-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 20px;
+  }
+
+  .doc-item {
+    font-size: 12px;
+    min-height: 17px;
+    word-break: break-word;
+  }
+
+  .doc-item.full {
+    grid-column: 1 / -1;
+  }
+
+  .doc-item b {
+    color: #506160;
+    font-weight: 700;
+  }
+
+  .doc-list {
+    margin: 5px 0 0;
+    padding-left: 19px;
+    font-size: 12px;
+  }
+
+  .doc-list li {
+    margin: 3px 0;
+  }
+
+  .doc-text {
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .signature-area {
+    margin-top: 38px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .signature-box {
+    width: 245px;
+    text-align: center;
+    font-size: 11px;
+  }
+
+  .signature-img {
+    height: 64px;
+    max-width: 210px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto 3px;
+  }
+
+  .signature-line {
+    border-top: 1px solid #536566;
+    padding-top: 5px;
+  }
+
+  .doc-footer {
+    position: absolute;
+    bottom: 20px;
+    left: 48px;
+    right: 48px;
+    border-top: 1px solid #e0e8e7;
+    padding-top: 7px;
+    font-size: 9px;
+    color: #7a8988;
+    text-align: center;
+  }
+
+  /* Settings Styling */
+  .settings-block {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .settings-block h3 {
+    margin: 0 0 10px;
+    color: var(--teal);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .settings-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    align-items: center;
+  }
+
+  .physician-card, .drug-row, .doc-row, .custom-card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px;
+    margin: 8px 0;
+    background: #fafcfc;
+  }
+
+  .physician-card, .doc-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .custom-field-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    margin-top: 6px;
+    font-size: 12px;
+  }
+
+  .tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #e7f1ef;
+    color: var(--teal);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .muted {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .visibility-scroll {
+    overflow: auto;
+    max-height: 430px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .visibility-table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 12px;
+  }
+
+  .visibility-table th, .visibility-table td {
+    border-bottom: 1px solid var(--line);
+    padding: 8px;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .visibility-table th {
+    background: #f5f9f8;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .visibility-table input {
+    width: auto;
+  }
+
+  .section-row td {
+    background: #f5f9f8;
+    color: var(--teal);
+  }
+
+  .sig-canvas {
+    border: 1px dashed #9bb5b1;
+    border-radius: 8px;
+    width: 100%;
+    height: 120px;
+    touch-action: none;
+    background: #fff;
+  }
+
+  .status {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Custom Toast & Modal (No browser alert/confirm) */
+  .toast-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .toast {
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+    animation: slideIn 0.2s ease;
+    max-width: 340px;
+  }
+
+  .toast.error {
+    background: var(--danger);
+  }
+
+  .toast.success {
+    background: var(--teal);
+  }
+
+  @keyframes slideIn {
+    from { transform: translateY(12px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 33, 33, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 90;
+    padding: 16px;
+  }
+
+  .modal-box {
+    background: #fff;
+    border-radius: 14px;
+    max-width: 420px;
+    width: 100%;
+    padding: 20px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.22);
+    border: 1px solid var(--line);
+  }
+
+  .modal-box h4 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    color: var(--ink);
+  }
+
+  .modal-box p {
+    margin: 0 0 16px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  @media(max-width: 980px) {
+    .app { grid-template-columns: 1fr; }
+    .preview-wrap { padding: 10px; }
+    .paper { padding: 28px 25px 70px; min-height: 1000px; }
+    .doc-footer { left: 25px; right: 25px; }
+    header.top { position: static; }
+  }
+
+  @media(max-width: 560px) {
+    header.top { padding: 12px; align-items: flex-start; flex-direction: column; }
+    .app { padding: 10px; }
+    .section-content, .settings-grid { grid-template-columns: 1fr; }
+    .field.full { grid-column: auto; }
+    .paper-head { gap: 10px; }
+    .paper-logo { width: 65px; height: 65px; }
+    .clinic-name { font-size: 17px; }
+    .paper { padding: 22px 17px 65px; }
+    .doc-footer { left: 17px; right: 17px; }
+    .doc-grid { grid-template-columns: 1fr; }
+  }
+
+  @media print {
+    body { background: white; }
+    .top, .form-panel, .preview-controls, .toast-container, .modal-backdrop { display: none !important; }
+    .app { display: block; padding: 0; }
+    .preview-wrap { padding: 0; background: white; }
+    .paper { box-shadow: none; margin: 0; max-width: none; width: 100%; min-height: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <img id="brandLogo" alt="Clinic logo">
+    <div>
+      <strong id="brandName">LUMINA HEALTH CLINIC</strong>
+      <small>
+        <span>Medical Document Generator · Roleplay use only</span>
+        <span class="sync-badge syncing" id="syncBadge"><span class="sync-dot"></span><span id="syncText">Connecting...</span></span>
+      </small>
+    </div>
+  </div>
+  <div class="top-actions">
+    <div class="room-pill" title="Staff using the same Clinic Room ID share live settings and templates">
+      <span>Clinic Room:</span>
+      <input id="roomInput" value="lumina-main" aria-label="Clinic Room ID" onkeydown="if(event.key==='Enter')switchRoom()">
+      <button type="button" class="secondary btn-sm" onclick="switchRoom()">Join</button>
+    </div>
+    <button type="button" class="secondary" onclick="showTab('settings')">⚙ Settings</button>
+    <button type="button" onclick="downloadPNG()">Download as Image (PNG)</button>
+  </div>
+</header>
+
+<main class="app">
+  <!-- LEFT PANEL: FORM & SETTINGS -->
+  <section class="panel form-panel">
+    <div class="panel-head">
+      <h2 id="leftTitle">Document Details</h2>
+      <div class="tabs">
+        <button type="button" class="tab active" id="formTab" onclick="showTab('form')">Form</button>
+        <button type="button" class="tab" id="settingsTab" onclick="showTab('settings')">Settings</button>
+      </div>
+    </div>
+
+    <!-- FORM PANE -->
+    <div class="panel-body" id="formPane">
+      <div class="form-toolbar">
+        <label class="inline-check">
+          <input type="checkbox" id="showAllFormFields" onchange="applyFormVisibility()">
+          Show hidden fields in form
+        </label>
+        <button type="button" class="outline btn-sm" onclick="openVisibilityForCurrent()">Customize Fields</button>
+      </div>
+
+      <div class="section">
+        <h3>General</h3>
+        <div class="section-content">
+          <div class="field">
+            <label>Document Type</label>
+            <select id="docType" onchange="onDocTypeChange()"></select>
+          </div>
+          <div class="field" data-vis="examDate">
+            <label>Examination Date</label>
+            <input id="examDate" type="date" oninput="renderPreview()">
+          </div>
+          <div class="field full" data-vis="physician">
+            <label>Examining Physician</label>
+            <select id="physicianSelect" onchange="renderPreview()"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section" data-section="Patient Information">
+        <h3>Patient Information</h3>
+        <div class="section-content" id="secContent_Patient Information">
+          <div class="field" data-vis="patientName"><label>Name of the Patient</label><input id="patientName" placeholder="Full name" oninput="renderPreview()"></div>
+          <div class="field" data-vis="age"><label>Age</label><input id="age" type="number" min="0" oninput="renderPreview()"></div>
+          <div class="field" data-vis="birthday"><label>Birthday</label><input id="birthday" type="date" oninput="renderPreview()"></div>
+          <div class="field" data-vis="phone"><label>Phone Number</label><input id="phone" oninput="renderPreview()"></div>
+          <div class="field full" data-vis="citizenId"><label>Citizen ID</label><input id="citizenId" oninput="renderPreview()"></div>
+        </div>
+      </div>
+
+      <div class="section" data-section="Chief Complaint & Triage">
+        <h3>Chief Complaint &amp; Triage</h3>
+        <div class="section-content" id="secContent_Chief Complaint & Triage">
+          <div class="field full" data-vis="complaint"><label>Patient Complaint</label><textarea id="complaint" oninput="renderPreview()"></textarea></div>
+          <div class="field" data-vis="painScore"><label>Pain Score</label><input id="painScore" placeholder="e.g. 1–10 / Not reported" oninput="renderPreview()"></div>
+        </div>
+      </div>
+
+      <div class="section" data-section="Medical History">
+        <h3>Medical History</h3>
+        <div class="section-content" id="secContent_Medical History">
+          <div class="field full" data-vis="history"><label>Relevant Conditions, Allergies, Medications</label><textarea id="history" oninput="renderPreview()"></textarea></div>
+        </div>
+      </div>
+
+      <div class="section" data-section="Physical Examination">
+        <h3>Physical Examination</h3>
+        <div class="section-content" id="secContent_Physical Examination">
+          <div class="field" data-vis="chestWall"><label>Chest Wall</label><input id="chestWall" oninput="renderPreview()"></div>
+          <div class="field" data-vis="physicalBreathing"><label>Breathing</label><input id="physicalBreathing" oninput="renderPreview()"></div>
+          <div class="field" data-vis="physicalPulse"><label>Pulse</label><input id="physicalPulse" oninput="renderPreview()"></div>
+          <div class="field" data-vis="skin"><label>Skin / Injury</label><input id="skin" oninput="renderPreview()"></div>
+          <div class="field" data-vis="neurological"><label>Neurological</label><select id="neurological" onchange="renderPreview()"><option value="">Select</option><option>Responsive</option><option>Non-Responsive</option></select></div>
+          <div class="field" data-vis="wound"><label>Wound or Deformities</label><input id="wound" oninput="renderPreview()"></div>
+        </div>
+      </div>
+
+      <div class="section" data-section="Pulse Assessment">
+        <h3>Pulse Assessment</h3>
+        <div class="section-content" id="secContent_Pulse Assessment">
+          <div class="field" data-vis="pulseRate"><label>Rate</label><input id="pulseRate" oninput="renderPreview()"></div>
+          <div class="field" data-vis="pulseRhythm"><label>Rhythm</label><input id="pulseRhythm" oninput="renderPreview()"></div>
+          <div class="field" data-vis="pulseStrength"><label>Strength</label><input id="pulseStrength" oninput="renderPreview()"></div>
+          <div class="field" data-vis="pulseSite"><label>Site</label><input id="pulseSite" oninput="renderPreview()"></div>
+        </div>
+      </div>
+
+      <div class="section" data-section="Breathing Check">
+        <h3>Breathing Check</h3>
+        <div class="section-content" id="secContent_Breathing Check">
+          <div class="field" data-vis="breathingStatus"><label>Breathing</label><input id="breathingStatus" oninput="renderPreview()"></div>
+          <div class="field" data-vis="breathingRate"><label>Rate</label><input id="breathingRate" oninput="renderPreview()"></div>
+          <div class="field" data-vis="rightAir"><label>Right Air Entry</label><input id="rightAir" oninput="renderPreview()"></div>
+          <div class="field" data-vis="leftAir"><label>Left Air Entry</label><input id="leftAir" oninput="renderPreview()"></div>
+          <div class="field" data-vis="rightAdded"><label>Right Added</label><input id="rightAdded" oninput="renderPreview()"></div>
+          <div class="field" data-vis="leftAdded"><label>Left Added</label><input id="leftAdded" oninput="renderPreview()"></div>
+          <div class="field full" data-vis="likelyCause"><label>Likely Cause</label><input id="likelyCause" oninput="renderPreview()"></div>
+        </div>
+      </div>
+
+      <div class="section" data-section="Drug Test">
+        <h3>Drug Test</h3>
+        <div class="section-content" id="drugInputs"></div>
+      </div>
+
+      <div class="section" data-section="X-Ray Report">
+        <h3>X-Ray Report</h3>
+        <div class="section-content" id="secContent_X-Ray Report">
+          <div class="field full" data-vis="xrayType"><label>Examination Type / Body Part</label><input id="xrayType" oninput="renderPreview()"></div>
+          <div class="field full" data-vis="xrayFindings"><label>Findings</label><textarea id="xrayFindings" oninput="renderPreview()"></textarea></div>
+          <div class="field full" data-vis="xrayImpression"><label>Impression / Conclusion</label><textarea id="xrayImpression" oninput="renderPreview()"></textarea></div>
+        </div>
+      </div>
+
+      <div class="section" data-section="Diagnosis / Medical Impressions">
+        <h3>Diagnosis / Medical Impressions</h3>
+        <div class="section-content" id="secContent_Diagnosis / Medical Impressions">
+          <div class="field full" data-vis="diagnosis"><label>One item per line</label><textarea id="diagnosis" placeholder="Enter each diagnosis on a separate line" oninput="renderPreview()"></textarea></div>
+        </div>
+      </div>
+
+      <div class="section" data-section="Treatment Provided">
+        <h3>Treatment Provided</h3>
+        <div class="section-content" id="secContent_Treatment Provided">
+          <div class="field full" data-vis="treatment"><label>One item per line</label><textarea id="treatment" placeholder="Enter each treatment on a separate line" oninput="renderPreview()"></textarea></div>
+        </div>
+      </div>
+
+      <div class="section" data-section="Remarks / Recommendations / Validity">
+        <h3>Remarks / Recommendations / Validity</h3>
+        <div class="section-content" id="secContent_Remarks / Recommendations / Validity">
+          <div class="field full" data-vis="remarks"><label>Doctor's Notes</label><textarea id="remarks" oninput="renderPreview()"></textarea></div>
+        </div>
+      </div>
+
+      <!-- Dynamic Custom Sections Container -->
+      <div id="customFormSections"></div>
+
+      <p class="hint">This generator is for fictional roleplay/game scenarios only. It does not create valid medical records or certify real-world fitness, diagnosis, treatment, or clearance.</p>
+    </div>
+
+    <!-- SETTINGS PANE -->
+    <div class="panel-body hidden" id="settingsPane">
+      <div class="settings-block">
+        <h3>Clinic Header &amp; Live Sync</h3>
+        <p class="muted" style="margin-top:0">All changes made here sync automatically in real time to anyone connected to the same <b>Clinic Room ID</b>.</p>
+        <div class="settings-grid">
+          <div class="field"><label>Clinic Name</label><input id="setClinicName"></div>
+          <div class="field"><label>Contact Info</label><input id="setContact"></div>
+          <div class="field full"><label>Address</label><input id="setAddress"></div>
+          <div class="field full">
+            <label>Clinic Logo</label>
+            <input type="file" id="logoUpload" accept="image/*">
+            <div class="hint">Images are automatically compressed so they sync smoothly across all online users.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <h3>Document Types Manager</h3>
+        <p class="muted" style="margin-top:0">Add, rename, or remove available document templates.</p>
+        <div id="docTypesList"></div>
+        <div class="settings-grid" style="margin-top:10px">
+          <div class="field"><label>New Document Name</label><input id="newDocName" placeholder="e.g. Psychiatric Evaluation" onkeydown="if(event.key==='Enter')addDocType()"></div>
+          <div class="field"><label>Copy Visibility From</label><select id="copyVisFrom"></select></div>
+        </div>
+        <div class="settings-actions">
+          <button type="button" onclick="addDocType()">Add Document Type</button>
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <h3>Custom Sections &amp; Fields Builder</h3>
+        <p class="muted" style="margin-top:0">Create new sections or add custom input fields to existing or custom sections.</p>
+        
+        <div class="settings-grid">
+          <div class="field"><label>New Section Title</label><input id="newSectionTitle" placeholder="e.g. Vital Signs / Lab Results" onkeydown="if(event.key==='Enter')addCustomSection()"></div>
+          <div class="field" style="display:flex;align-items:end"><button type="button" onclick="addCustomSection()">Add Custom Section</button></div>
+        </div>
+
+        <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+
+        <div class="settings-grid">
+          <div class="field"><label>Target Section</label><select id="customFieldSection"></select></div>
+          <div class="field"><label>Field Label</label><input id="newCustomFieldLabel" placeholder="e.g. Blood Pressure"></div>
+          <div class="field">
+            <label>Input Type</label>
+            <select id="newCustomFieldType" onchange="toggleSelectOptionsInput()">
+              <option value="text">Single-line Text</option>
+              <option value="textarea">Multi-line Textarea</option>
+              <option value="select">Dropdown Select</option>
+            </select>
+          </div>
+          <div class="field hidden" id="customOptionsWrap">
+            <label>Dropdown Options (comma-separated)</label>
+            <input id="newCustomFieldOptions" placeholder="e.g. Normal, Elevated, High">
+          </div>
+        </div>
+        <div class="settings-actions">
+          <button type="button" onclick="addCustomField()">Add Custom Field</button>
+        </div>
+
+        <div id="customSectionsManageList" style="margin-top:12px"></div>
+      </div>
+
+      <div class="settings-block">
+        <h3>Document Field Visibility</h3>
+        <p class="muted" style="margin-top:0">Choose which sections and fields appear on the document and in the form for each template.</p>
+        <div class="settings-grid">
+          <div class="field"><label>Configure Template</label><select id="visibilityType" onchange="renderVisibility()"></select></div>
+          <div class="field" style="display:flex;align-items:end;gap:6px">
+            <button type="button" class="secondary btn-sm" onclick="toggleAllVisibility(true)">Check All</button>
+            <button type="button" class="outline btn-sm" onclick="toggleAllVisibility(false)">Uncheck All</button>
+          </div>
+        </div>
+        <div class="visibility-scroll" style="margin-top:10px">
+          <table class="visibility-table">
+            <thead><tr><th>Show</th><th>Section / Field</th></tr></thead>
+            <tbody id="visibilityRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <h3>Physicians &amp; Signatures</h3>
+        <div id="physicianList"></div>
+        <div class="settings-grid">
+          <div class="field"><label>Physician Name</label><input id="newPhysName" placeholder="Full name"></div>
+          <div class="field"><label>Title / License #</label><input id="newPhysTitle" placeholder="MD · License No."></div>
+        </div>
+        <div class="field full" style="margin-top:10px">
+          <label>Upload Signature Image (optional)</label>
+          <input type="file" id="newPhysSig" accept="image/*">
+        </div>
+        <div class="field full" style="margin-top:10px">
+          <label>Or draw signature below</label>
+          <canvas id="sigCanvas" class="sig-canvas" width="700" height="180"></canvas>
+          <div class="settings-actions">
+            <button type="button" class="secondary" onclick="clearSignature()">Clear Signature</button>
+            <button type="button" onclick="addPhysician()">Add Physician</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <h3>Drug Test Builder</h3>
+        <div id="drugSettings"></div>
+        <div class="settings-grid">
+          <div class="field"><label>New Test / Substance</label><input id="newDrugName" placeholder="e.g. Substance name" onkeydown="if(event.key==='Enter')addDrug()"></div>
+        </div>
+        <div class="settings-actions">
+          <button type="button" onclick="addDrug()">Add Test Field</button>
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <h3>Backup &amp; Restore Configuration</h3>
+        <p class="muted" style="margin-top:0">Export your clinic's templates, custom fields, physicians, and visibility rules to a JSON file, or import a saved backup.</p>
+        <div class="settings-actions">
+          <button type="button" class="secondary" onclick="exportSettingsJSON()">Export JSON</button>
+          <label class="btn outline" style="margin:0;display:inline-block">
+            Import JSON
+            <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" onchange="importSettingsJSON(event)">
+          </label>
+          <button type="button" class="danger" onclick="resetSettings()">Reset to Defaults</button>
+        </div>
+        <div class="status" id="saveStatus" style="margin-top:8px">Connected and syncing automatically.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT PANEL: DOCUMENT PREVIEW -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Document Preview</h2>
+      <div class="preview-controls">
+        <button type="button" class="secondary" onclick="window.print()">Print</button>
+      </div>
+    </div>
+    <div class="preview-wrap">
+      <article class="paper" id="documentPreview"></article>
+    </div>
+  </section>
+</main>
+
+<!-- Toast Notification Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Custom Confirmation Modal -->
+<div class="modal-backdrop hidden" id="confirmModal">
+  <div class="modal-box">
+    <h4 id="confirmTitle">Confirm Action</h4>
+    <p id="confirmMessage">Are you sure?</p>
+    <div class="modal-actions">
+      <button type="button" class="outline" id="confirmCancelBtn">Cancel</button>
+      <button type="button" class="danger" id="confirmOkBtn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+  import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+  const DEFAULT_LOGO = 'data:image/webp;base64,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';
+
+  const DEFAULT_DOCS = [
+    'Fit To Work',
+    'Medical Clearance',
+    'Medical Certificate',
+    'Sick-Leave',
+    'School Clearance',
+    'Incident Report',
+    'X-Ray Report'
+  ];
+
+  const STANDARD_FIELDS = [
+    ['Patient Information', [['patientName', 'Patient Name'], ['age', 'Age'], ['birthday', 'Birthday'], ['phone', 'Phone Number'], ['citizenId', 'Citizen ID']]],
+    ['Chief Complaint & Triage', [['complaint', 'Patient Complaint'], ['painScore', 'Pain Score']]],
+    ['Medical History', [['history', 'Medical History']]],
+    ['Physical Examination', [['chestWall', 'Chest Wall'], ['physicalBreathing', 'Breathing'], ['physicalPulse', 'Pulse'], ['skin', 'Skin / Injury'], ['neurological', 'Neurological'], ['wound', 'Wound or Deformities']]],
+    ['Pulse Assessment', [['pulseRate', 'Rate'], ['pulseRhythm', 'Rhythm'], ['pulseStrength', 'Strength'], ['pulseSite', 'Site']]],
+    ['Breathing Check', [['breathingStatus', 'Breathing'], ['breathingRate', 'Rate'], ['rightAir', 'Right Air Entry'], ['leftAir', 'Left Air Entry'], ['rightAdded', 'Right Added'], ['leftAdded', 'Left Added'], ['likelyCause', 'Likely Cause']]],
+    ['Drug Test', []],
+    ['X-Ray Report', [['xrayType', 'Examination Type / Body Part'], ['xrayFindings', 'Findings'], ['xrayImpression', 'Impression / Conclusion']]],
+    ['Diagnosis / Medical Impressions', [['diagnosis', 'Diagnosis']]],
+    ['Treatment Provided', [['treatment', 'Treatment']]],
+    ['Remarks / Recommendations / Validity', [['remarks', 'Remarks / Recommendations / Validity']]]
+  ];
+
+  const standardFieldLabels = Object.fromEntries(
+    STANDARD_FIELDS.flatMap(([, arr]) => arr.map(([id, label]) => [id, label]))
+  );
+
+  // Build default visibility object for a document template
+  function defaultTemplateVisibility(customSections = [], customFields = []) {
+    const obj = { examDate: true, physician: true };
+    STANDARD_FIELDS.forEach(([sec, arr]) => {
+      obj[sec] = true;
+      arr.forEach(([id]) => { obj[id] = true; });
+    });
+    customSections.forEach(cs => { obj['csec_' + cs.id] = true; });
+    customFields.forEach(cf => { obj['cf_' + cf.id] = true; });
+    return obj;
+  }
+
+  function allVisibility(docsList = DEFAULT_DOCS, customSections = [], customFields = []) {
+    return Object.fromEntries(docsList.map(d => [d, defaultTemplateVisibility(customSections, customFields)]));
+  }
+
+  // Application State
+  let settings = {
+    clinicName: 'Lumina Health Clinic',
+    address: '',
+    contact: '',
+    logo: DEFAULT_LOGO,
+    docs: [...DEFAULT_DOCS],
+    physicians: [],
+    drugs: ['Cannabis', 'Cocaine', 'Opiates', 'Amphetamines'],
+    customSections: [], // [{ id, title }]
+    customFields: [],   // [{ id, sectionKey, label, type, options }]
+    visibility: allVisibility()
+  };
+
+  // Helper DOM functions
+  const $ = id => document.getElementById(id);
+  function esc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+  function val(id) { return $(id)?.value?.trim() || ''; }
+  function dateFmt(v) {
+    if (!v) return '';
+    const [y, m, d] = v.split('-');
+    return `${m}/${d}/${y}`;
+  }
+
+  // Toast Notification
+  function showToast(msg, type = 'success') {
+    const container = $('toastContainer');
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.25s ease';
+      setTimeout(() => el.remove(), 260);
+    }, 3000);
+  }
+
+  // Custom Confirmation Modal (replaces browser confirm)
+  function askConfirm(title, message) {
+    return new Promise(resolve => {
+      $('confirmTitle').textContent = title;
+      $('confirmMessage').textContent = message;
+      $('confirmModal').classList.remove('hidden');
+
+      const cleanup = (result) => {
+        $('confirmModal').classList.add('hidden');
+        $('confirmOkBtn').onclick = null;
+        $('confirmCancelBtn').onclick = null;
+        resolve(result);
+      };
+
+      $('confirmOkBtn').onclick = () => cleanup(true);
+      $('confirmCancelBtn').onclick = () => cleanup(false);
+    });
+  }
+
+  // Image Compression Helper (keeps Firestore document well under 1MB)
+  function compressImage(file, maxW = 360, maxH = 360) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxW || h > maxH) {
+            const ratio = Math.min(maxW / w, maxH / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ==========================================
+  // FIREBASE REAL-TIME MULTI-USER SYNC ENGINE
+  // ==========================================
+  let db = null;
+  let auth = null;
+  let currentUser = null;
+  let currentRoom = 'lumina-main';
+  let unsubscribeRoom = null;
+  let isApplyingRemote = false;
+  let saveDebounceTimer = null;
+
+  const appId = typeof __app_id !== 'undefined' ? __app_id : 'lumina-clinic-default';
+
+  function setSyncBadge(state, text) {
+    const badge = $('syncBadge');
+    badge.className = 'sync-badge ' + state;
+    $('syncText').textContent = text;
+  }
+
+  function normalizeSettings(raw) {
+    const docs = Array.isArray(raw?.docs) && raw.docs.length ? raw.docs : [...DEFAULT_DOCS];
+    const customSections = Array.isArray(raw?.customSections) ? raw.customSections : [];
+    const customFields = Array.isArray(raw?.customFields) ? raw.customFields : [];
+    const drugs = Array.isArray(raw?.drugs) ? raw.drugs : ['Cannabis', 'Cocaine', 'Opiates', 'Amphetamines'];
+    const physicians = Array.isArray(raw?.physicians) ? raw.physicians : [];
+
+    const baseVis = allVisibility(docs, customSections, customFields);
+    for (const d of docs) {
+      baseVis[d] = { ...baseVis[d], ...(raw?.visibility?.[d] || {}) };
+    }
+
+    return {
+      clinicName: raw?.clinicName || 'Lumina Health Clinic',
+      address: raw?.address || '',
+      contact: raw?.contact || '',
+      logo: raw?.logo || DEFAULT_LOGO,
+      docs,
+      physicians,
+      drugs,
+      customSections,
+      customFields,
+      visibility: baseVis
+    };
+  }
+
+  function applySettingsToUI() {
+    $('brandLogo').src = settings.logo;
+    $('brandName').textContent = settings.clinicName.toUpperCase();
+
+    // Only update text inputs if not currently focused by the user typing
+    if (document.activeElement !== $('setClinicName')) $('setClinicName').value = settings.clinicName;
+    if (document.activeElement !== $('setAddress')) $('setAddress').value = settings.address;
+    if (document.activeElement !== $('setContact')) $('setContact').value = settings.contact;
+
+    renderDocTypes();
+    renderCustomSectionSelector();
+    renderCustomSectionsManage();
+    renderCustomFormSections();
+    renderPhysicians();
+    renderDrugs();
+    renderDrugInputs();
+    renderVisibility();
+    applyFormVisibility();
+    renderPreview();
+  }
+
+  async function initFirebase() {
+    try {
+      if (typeof __firebase_config === 'undefined') {
+        setSyncBadge('offline', 'Local Mode');
+        return;
+      }
+      const firebaseConfig = JSON.parse(__firebase_config);
+      const app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+
+      // RULE 3: Auth before queries
+      if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+        await signInWithCustomToken(auth, __initial_auth_token);
+      } else {
+        await signInAnonymously(auth);
+      }
+      currentUser = auth.currentUser;
+
+      subscribeToRoom(currentRoom);
+    } catch (err) {
+      console.error('Firebase initialization error:', err);
+      setSyncBadge('offline', 'Offline (Local Only)');
+    }
+  }
+
+  function sanitizeRoomId(str) {
+    return (str || 'lumina-main').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-') || 'lumina-main';
+  }
+
+  function subscribeToRoom(roomId) {
+    if (!db || !currentUser) return;
+    if (unsubscribeRoom) {
+      unsubscribeRoom();
+      unsubscribeRoom = null;
+    }
+
+    currentRoom = sanitizeRoomId(roomId);
+    $('roomInput').value = currentRoom;
+    setSyncBadge('syncing', 'Syncing...');
+
+    // RULE 1: Strict path /artifacts/{appId}/public/data/{collectionName}/{docId}
+    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'clinic_rooms', currentRoom);
+
+    unsubscribeRoom = onSnapshot(roomRef, (snap) => {
+      if (snap.exists()) {
+        const data = snap.data();
+        if (data && data.payload) {
+          try {
+            isApplyingRemote = true;
+            const parsed = JSON.parse(data.payload);
+            settings = normalizeSettings(parsed);
+            applySettingsToUI();
+          } catch (e) {
+            console.error('Failed to parse synced room data', e);
+          } finally {
+            isApplyingRemote = false;
+          }
+        }
+        setSyncBadge('', `Live Synced (${currentRoom})`);
+        $('saveStatus').textContent = `Live synced with room "${currentRoom}" ✓`;
+      } else {
+        // Initialize new room with current settings
+        pushToFirestore();
+        setSyncBadge('', `Live Synced (${currentRoom})`);
+      }
+    }, (error) => {
+      console.error('Firestore listener error:', error);
+      setSyncBadge('offline', 'Sync Error');
+    });
+  }
+
+  async function pushToFirestore() {
+    if (!db || !currentUser || isApplyingRemote) return;
+    setSyncBadge('syncing', 'Saving...');
+    try {
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'clinic_rooms', currentRoom);
+      await setDoc(roomRef, {
+        payload: JSON.stringify(settings),
+        updatedAt: Date.now(),
+        updatedBy: currentUser.uid
+      });
+      setSyncBadge('', `Live Synced (${currentRoom})`);
+      $('saveStatus').textContent = `Live synced with room "${currentRoom}" ✓`;
+    } catch (err) {
+      console.error('Error pushing settings to Firestore:', err);
+      setSyncBadge('offline', 'Sync Failed');
+      showToast('Failed to sync changes online. Check image sizes.', 'error');
+    }
+  }
+
+  function persist(immediate = false) {
+    if (isApplyingRemote) return;
+    clearTimeout(saveDebounceTimer);
+    if (immediate) {
+      pushToFirestore();
+    } else {
+      setSyncBadge('syncing', 'Syncing...');
+      saveDebounceTimer = setTimeout(() => {
+        pushToFirestore();
+      }, 450);
+    }
+  }
+
+  window.switchRoom = function () {
+    const newRoom = sanitizeRoomId($('roomInput').value);
+    if (!db || !currentUser) {
+      showToast('Online sync is not connected right now.', 'error');
+      return;
+    }
+    subscribeToRoom(newRoom);
+    showToast(`Joined clinic room "${newRoom}"`);
+  };
+
+  // ==========================================
+  // NAVIGATION & TABS
+  // ==========================================
+  window.showTab = function (t) {
+    const form = t === 'form';
+    $('formPane').classList.toggle('hidden', !form);
+    $('settingsPane').classList.toggle('hidden', form);
+    $('formTab').classList.toggle('active', form);
+    $('settingsTab').classList.toggle('active', !form);
+    $('leftTitle').textContent = form ? 'Document Details' : 'Clinic Settings & Templates';
+    if (!form) {
+      $('visibilityType').value = $('docType').value || settings.docs[0];
+      renderVisibility();
+    }
+  };
+
+  window.openVisibilityForCurrent = function () {
+    showTab('settings');
+    $('visibilityType').value = $('docType').value || settings.docs[0];
+    renderVisibility();
+    $('visibilityType').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  // ==========================================
+  // DOCUMENT TYPES MANAGER
+  // ==========================================
+  function renderDocTypes() {
+    const currentDoc = $('docType').value;
+    const currentVis = $('visibilityType').value;
+
+    $('docType').innerHTML = settings.docs.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+    $('visibilityType').innerHTML = settings.docs.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+    $('copyVisFrom').innerHTML = '<option value="">All fields enabled (Default)</option>' +
+      settings.docs.map(d => `<option value="${esc(d)}">Copy from: ${esc(d)}</option>`).join('');
+
+    $('docType').value = settings.docs.includes(currentDoc) ? currentDoc : settings.docs[0];
+    $('visibilityType').value = settings.docs.includes(currentVis) ? currentVis : settings.docs[0];
+
+    $('docTypesList').innerHTML = settings.docs.map((d, i) => `
+      <div class="doc-row">
+        <input value="${esc(d)}" aria-label="Document type name" onchange="renameDocType(${i}, this.value)">
+        <button type="button" class="danger btn-sm" onclick="removeDocType(${i})" ${settings.docs.length <= 1 ? 'disabled title="At least one document type is required"' : ''}>Remove</button>
+      </div>
+    `).join('');
+  }
+
+  window.addDocType = function () {
+    const name = val('newDocName');
+    if (!name) {
+      showToast('Enter a document name first.', 'error');
+      return;
+    }
+    if (settings.docs.some(d => d.toLowerCase() === name.toLowerCase())) {
+      showToast('A document type with that name already exists.', 'error');
+      return;
+    }
+    const copySource = $('copyVisFrom').value;
+    settings.docs.push(name);
+    settings.visibility[name] = copySource && settings.visibility[copySource]
+      ? JSON.parse(JSON.stringify(settings.visibility[copySource]))
+      : defaultTemplateVisibility(settings.customSections, settings.customFields);
+
+    $('newDocName').value = '';
+    renderDocTypes();
+    $('docType').value = name;
+    $('visibilityType').value = name;
+    persist(true);
+    renderVisibility();
+    applyFormVisibility();
+    renderPreview();
+    showToast(`Added "${name}"`);
+  };
+
+  window.renameDocType = function (i, newVal) {
+    const clean = newVal.trim();
+    const oldName = settings.docs[i];
+    if (!clean || clean === oldName) {
+      renderDocTypes();
+      return;
+    }
+    if (settings.docs.some((d, idx) => idx !== i && d.toLowerCase() === clean.toLowerCase())) {
+      showToast('A document type with that name already exists.', 'error');
+      renderDocTypes();
+      return;
+    }
+    settings.docs[i] = clean;
+    settings.visibility[clean] = settings.visibility[oldName] || defaultTemplateVisibility(settings.customSections, settings.customFields);
+    delete settings.visibility[oldName];
+
+    const wasSelected = $('docType').value === oldName;
+    const wasVisSelected = $('visibilityType').value === oldName;
+    renderDocTypes();
+    if (wasSelected) $('docType').value = clean;
+    if (wasVisSelected) $('visibilityType').value = clean;
+
+    persist(true);
+    renderVisibility();
+    renderPreview();
+    showToast(`Renamed to "${clean}"`);
+  };
+
+  window.removeDocType = async function (i) {
+    if (settings.docs.length <= 1) return;
+    const removed = settings.docs[i];
+    const ok = await askConfirm('Remove Document Type', `Remove "${removed}" from available document templates?`);
+    if (!ok) return;
+
+    settings.docs.splice(i, 1);
+    delete settings.visibility[removed];
+    renderDocTypes();
+    persist(true);
+    renderVisibility();
+    applyFormVisibility();
+    renderPreview();
+    showToast(`Removed "${removed}"`);
+  };
+
+  window.onDocTypeChange = function () {
+    applyFormVisibility();
+    renderPreview();
+  };
+
+  // ==========================================
+  // CUSTOM SECTIONS & FIELDS BUILDER
+  // ==========================================
+  function getAllSectionOptions() {
+    const std = STANDARD_FIELDS.map(([sec]) => ({ key: sec, label: sec, isCustom: false }));
+    const cust = settings.customSections.map(cs => ({ key: 'csec_' + cs.id, label: `${cs.title} (Custom)`, isCustom: true }));
+    return [...std, ...cust];
+  }
+
+  function renderCustomSectionSelector() {
+    const sel = $('customFieldSection');
+    const prev = sel.value;
+    const opts = getAllSectionOptions();
+    sel.innerHTML = opts.map(o => `<option value="${esc(o.key)}">${esc(o.label)}</option>`).join('');
+    if (prev && opts.some(o => o.key === prev)) sel.value = prev;
+  }
+
+  window.toggleSelectOptionsInput = function () {
+    const isSelect = $('newCustomFieldType').value === 'select';
+    $('customOptionsWrap').classList.toggle('hidden', !isSelect);
+  };
+
+  window.addCustomSection = function () {
+    const title = val('newSectionTitle');
+    if (!title) {
+      showToast('Enter a section title first.', 'error');
+      return;
+    }
+    const id = 'sec_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    settings.customSections.push({ id, title });
+    settings.docs.forEach(d => {
+      if (!settings.visibility[d]) settings.visibility[d] = defaultTemplateVisibility(settings.customSections, settings.customFields);
+      settings.visibility[d]['csec_' + id] = true;
+    });
+    $('newSectionTitle').value = '';
+    renderCustomSectionSelector();
+    $('customFieldSection').value = 'csec_' + id;
+    renderCustomSectionsManage();
+    renderCustomFormSections();
+    renderVisibility();
+    applyFormVisibility();
+    renderPreview();
+    persist(true);
+    showToast(`Section "${title}" added`);
+  };
+
+  window.removeCustomSection = async function (id) {
+    const sec = settings.customSections.find(s => s.id === id);
+    if (!sec) return;
+    const ok = await askConfirm('Remove Custom Section', `Delete "${sec.title}" and all custom fields inside it?`);
+    if (!ok) return;
+
+    const sectionKey = 'csec_' + id;
+    const removedFieldIds = settings.customFields.filter(f => f.sectionKey === sectionKey).map(f => 'cf_' + f.id);
+
+    settings.customSections = settings.customSections.filter(s => s.id !== id);
+    settings.customFields = settings.customFields.filter(f => f.sectionKey !== sectionKey);
+
+    settings.docs.forEach(d => {
+      if (settings.visibility[d]) {
+        delete settings.visibility[d][sectionKey];
+        removedFieldIds.forEach(fid => delete settings.visibility[d][fid]);
+      }
+    });
+
+    renderCustomSectionSelector();
+    renderCustomSectionsManage();
+    renderCustomFormSections();
+    renderVisibility();
+    applyFormVisibility();
+    renderPreview();
+    persist(true);
+    showToast(`Removed section "${sec.title}"`);
+  };
+
+  window.addCustomField = function () {
+    const sectionKey = $('customFieldSection').value;
+    const label = val('newCustomFieldLabel');
+    const type = $('newCustomFieldType').value;
+    const rawOpts = val('newCustomFieldOptions');
+
+    if (!label) {
+      showToast('Enter a field label.', 'error');
+      return;
+    }
+
+    const options = type === 'select'
+      ? rawOpts.split(',').map(s => s.trim()).filter(Boolean)
+      : [];
+
+    if (type === 'select' && options.length === 0) {
+      showToast('Enter at least one comma-separated dropdown option.', 'error');
+      return;
+    }
+
+    const id = 'fld_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    settings.customFields.push({ id, sectionKey, label, type, options });
+
+    settings.docs.forEach(d => {
+      if (!settings.visibility[d]) settings.visibility[d] = defaultTemplateVisibility(settings.customSections, settings.customFields);
+      settings.visibility[d]['cf_' + id] = true;
+    });
+
+    $('newCustomFieldLabel').value = '';
+    $('newCustomFieldOptions').value = '';
+    renderCustomSectionsManage();
+    renderCustomFormSections();
+    renderVisibility();
+    applyFormVisibility();
+    renderPreview();
+    persist(true);
+    showToast(`Added field "${label}"`);
+  };
+
+  window.removeCustomField = function (id) {
+    settings.customFields = settings.customFields.filter(f => f.id !== id);
+    settings.docs.forEach(d => {
+      if (settings.visibility[d]) delete settings.visibility[d]['cf_' + id];
+    });
+    renderCustomSectionsManage();
+    renderCustomFormSections();
+    renderVisibility();
+    applyFormVisibility();
+    renderPreview();
+    persist(true);
+    showToast('Custom field removed');
+  };
+
+  function renderCustomSectionsManage() {
+    const box = $('customSectionsManageList');
+    if (!settings.customSections.length && !settings.customFields.length) {
+      box.innerHTML = '<p class="muted">No custom sections or fields created yet.</p>';
+      return;
+    }
+
+    let html = '';
+
+    // Render Custom Sections and their fields
+    settings.customSections.forEach(cs => {
+      const sKey = 'csec_' + cs.id;
+      const fieldsInSec = settings.customFields.filter(f => f.sectionKey === sKey);
+      html += `
+        <div class="custom-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><b>${esc(cs.title)}</b> <span class="tag">Custom Section</span></div>
+            <button type="button" class="danger btn-sm" onclick="removeCustomSection('${cs.id}')">Remove Section</button>
+          </div>
+          ${fieldsInSec.map(f => `
+            <div class="custom-field-item">
+              <div><b>${esc(f.label)}</b> <span class="muted">(${esc(f.type)}${f.options?.length ? ': ' + esc(f.options.join(', ')) : ''})</span></div>
+              <button type="button" class="outline btn-sm" onclick="removeCustomField('${f.id}')">Remove</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    });
+
+    // Render Custom Fields added inside Standard Sections
+    const stdCustomFields = settings.customFields.filter(f => !f.sectionKey.startsWith('csec_'));
+    if (stdCustomFields.length) {
+      html += `
+        <div class="custom-card">
+          <div><b>Custom Fields in Standard Sections</b></div>
+          ${stdCustomFields.map(f => `
+            <div class="custom-field-item">
+              <div><b>${esc(f.label)}</b> <span class="muted">in ${esc(f.sectionKey)} (${esc(f.type)})</span></div>
+              <button type="button" class="outline btn-sm" onclick="removeCustomField('${f.id}')">Remove</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    box.innerHTML = html;
+  }
+
+  function renderCustomFieldInputHTML(cf, existingValue = '') {
+    const visKey = 'cf_' + cf.id;
+    const isFull = cf.type === 'textarea' ? ' full' : '';
+    let control = '';
+    if (cf.type === 'textarea') {
+      control = `<textarea id="input_${visKey}" oninput="renderPreview()">${esc(existingValue)}</textarea>`;
+    } else if (cf.type === 'select') {
+      control = `<select id="input_${visKey}" onchange="renderPreview()">
+        <option value="">Select</option>
+        ${(cf.options || []).map(opt => `<option value="${esc(opt)}" ${existingValue === opt ? 'selected' : ''}>${esc(opt)}</option>`).join('')}
+      </select>`;
+    } else {
+      control = `<input id="input_${visKey}" value="${esc(existingValue)}" oninput="renderPreview()">`;
+    }
+    return `<div class="field${isFull}" data-vis="${visKey}" data-custom-injected="1"><label>${esc(cf.label)}</label>${control}</div>`;
+  }
+
+  function renderCustomFormSections() {
+    // Capture existing values before re-rendering
+    const savedVals = {};
+    settings.customFields.forEach(cf => {
+      const el = $('input_cf_' + cf.id);
+      if (el) savedVals[cf.id] = el.value;
+    });
+
+    // Remove previously injected custom fields in standard sections
+    document.querySelectorAll('[data-custom-injected="1"]').forEach(el => el.remove());
+
+    // Inject custom fields into standard sections
+    settings.customFields.filter(cf => !cf.sectionKey.startsWith('csec_')).forEach(cf => {
+      const targetContainer = document.getElementById('secContent_' + cf.sectionKey) || (cf.sectionKey === 'Drug Test' ? $('drugInputs') : null);
+      if (targetContainer) {
+        targetContainer.insertAdjacentHTML('beforeend', renderCustomFieldInputHTML(cf, savedVals[cf.id] || ''));
+      }
+    });
+
+    // Render dedicated custom sections
+    const container = $('customFormSections');
+    container.innerHTML = settings.customSections.map(cs => {
+      const sKey = 'csec_' + cs.id;
+      const fieldsInSec = settings.customFields.filter(f => f.sectionKey === sKey);
+      const inner = fieldsInSec.length
+        ? fieldsInSec.map(cf => renderCustomFieldInputHTML(cf, savedVals[cf.id] || '')).join('')
+        : '<div class="field full muted">No fields added to this section yet. Add fields in Settings.</div>';
+      return `
+        <div class="section" data-section="${sKey}">
+          <h3>${esc(cs.title)}</h3>
+          <div class="section-content">${inner}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ==========================================
+  // PHYSICIANS, SIGNATURES & DRUG BUILDER
+  // ==========================================
+  function renderPhysicians() {
+    const sel = $('physicianSelect'), old = sel.value;
+    sel.innerHTML = '<option value="">Select physician</option>' +
+      settings.physicians.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join('');
+    if (old && settings.physicians[old]) sel.value = old;
+
+    $('physicianList').innerHTML = settings.physicians.length
+      ? settings.physicians.map((p, i) => `
+          <div class="physician-card">
+            <div>
+              <b>${esc(p.name)}</b>
+              <div class="muted">${esc(p.title)}</div>
+              ${p.signature ? '<div class="muted">Signature image saved</div>' : ''}
+            </div>
+            <button type="button" class="danger btn-sm" onclick="removePhysician(${i})">Remove</button>
+          </div>
+        `).join('')
+      : '<p class="muted">No physicians added yet.</p>';
+  }
+
+  function renderDrugs() {
+    $('drugSettings').innerHTML = settings.drugs.map((d, i) => `
+      <div class="drug-row">
+        <div class="settings-grid">
+          <div class="field"><label>Test / Substance</label><input value="${esc(d)}" onchange="renameDrug(${i}, this.value)"></div>
+          <div style="display:flex;align-items:end"><button type="button" class="danger btn-sm" onclick="removeDrug(${i})">Remove</button></div>
+        </div>
+      </div>
+    `).join('') || '<p class="muted">No drug test fields configured.</p>';
+  }
+
+  function renderDrugInputs() {
+    const oldVals = {};
+    settings.drugs.forEach((_, i) => {
+      const el = $('drugResult' + i);
+      if (el) oldVals[i] = el.value;
+    });
+
+    const box = $('drugInputs');
+    const customDrugFields = settings.customFields.filter(cf => cf.sectionKey === 'Drug Test');
+
+    box.innerHTML = (settings.drugs.map((d, i) => `
+      <div class="field" data-vis="drug_${i}">
+        <label>${esc(d)}</label>
+        <select id="drugResult${i}" onchange="renderPreview()">
+          <option value="">Not tested / N/A</option>
+          <option ${oldVals[i] === 'Negative' ? 'selected' : ''}>Negative</option>
+          <option ${oldVals[i] === 'Positive' ? 'selected' : ''}>Positive</option>
+          <option ${oldVals[i] === 'Pending' ? 'selected' : ''}>Pending</option>
+        </select>
+      </div>
+    `).join('') || (!customDrugFields.length ? '<div class="field full muted">Add test fields in Settings.</div>' : ''))
+    + customDrugFields.map(cf => renderCustomFieldInputHTML(cf)).join('');
+
+    applyFormVisibility();
+  }
+
+  window.addDrug = function () {
+    const n = val('newDrugName');
+    if (!n) return;
+    settings.drugs.push(n);
+    $('newDrugName').value = '';
+    renderDrugs();
+    renderDrugInputs();
+    persist(true);
+    renderVisibility();
+    renderPreview();
+    showToast(`Added "${n}"`);
+  };
+
+  window.renameDrug = function (i, v) {
+    settings.drugs[i] = v.trim() || settings.drugs[i];
+    persist(true);
+    renderDrugInputs();
+    renderVisibility();
+    renderPreview();
+  };
+
+  window.removeDrug = function (i) {
+    settings.drugs.splice(i, 1);
+    renderDrugs();
+    renderDrugInputs();
+    persist(true);
+    renderVisibility();
+    renderPreview();
+  };
+
+  function setupSignature() {
+    const c = $('sigCanvas'), ctx = c.getContext('2d');
+    let drawing = false;
+    ctx.strokeStyle = '#173f3d';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+
+    function pos(e) {
+      const r = c.getBoundingClientRect();
+      const t = e.touches?.[0];
+      return {
+        x: ((t?.clientX ?? e.clientX) - r.left) * c.width / r.width,
+        y: ((t?.clientY ?? e.clientY) - r.top) * c.height / r.height
+      };
+    }
+    function start(e) { drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); }
+    function move(e) { if (!drawing) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); e.preventDefault(); }
+    function end() { drawing = false; }
+
+    c.addEventListener('pointerdown', start);
+    c.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+  }
+
+  window.clearSignature = function () {
+    const c = $('sigCanvas');
+    c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  };
+
+  function emptyCanvasData() {
+    const c = document.createElement('canvas');
+    c.width = 700;
+    c.height = 180;
+    return c.toDataURL('image/png');
+  }
+
+  window.addPhysician = async function () {
+    const name = val('newPhysName'), title = val('newPhysTitle');
+    if (!name) {
+      showToast('Enter a physician name.', 'error');
+      return;
+    }
+    const canvas = $('sigCanvas'), sig = canvas.toDataURL('image/png');
+    const hasDrawn = sig !== emptyCanvasData();
+    const file = $('newPhysSig').files[0];
+
+    const save = (s) => {
+      settings.physicians.push({ name, title, signature: s || '' });
+      $('newPhysName').value = '';
+      $('newPhysTitle').value = '';
+      $('newPhysSig').value = '';
+      clearSignature();
+      renderPhysicians();
+      persist(true);
+      renderPreview();
+      showToast(`Added physician "${name}"`);
+    };
+
+    if (file) {
+      try {
+        const compressed = await compressImage(file, 340, 140);
+        save(compressed);
+      } catch {
+        showToast('Failed to read signature image.', 'error');
+      }
+    } else {
+      save(hasDrawn ? sig : '');
+    }
+  };
+
+  window.removePhysician = function (i) {
+    settings.physicians.splice(i, 1);
+    renderPhysicians();
+    persist(true);
+    renderPreview();
+    showToast('Physician removed');
+  };
+
+  $('logoUpload').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const compressed = await compressImage(f, 260, 260);
+      settings.logo = compressed;
+      $('brandLogo').src = settings.logo;
+      persist(true);
+      renderPreview();
+      showToast('Clinic logo updated & synced');
+    } catch {
+      showToast('Could not process logo image.', 'error');
+    }
+  });
+
+  $('setClinicName').addEventListener('input', () => {
+    settings.clinicName = val('setClinicName') || 'Lumina Health Clinic';
+    $('brandName').textContent = settings.clinicName.toUpperCase();
+    persist();
+    renderPreview();
+  });
+  $('setAddress').addEventListener('input', () => {
+    settings.address = val('setAddress');
+    persist();
+    renderPreview();
+  });
+  $('setContact').addEventListener('input', () => {
+    settings.contact = val('setContact');
+    persist();
+    renderPreview();
+  });
+
+  // ==========================================
+  // VISIBILITY MATRIX & FORM HIDING
+  // ==========================================
+  window.renderVisibility = function () {
+    const d = $('visibilityType').value || settings.docs[0];
+    const v = settings.visibility[d] || (settings.visibility[d] = defaultTemplateVisibility(settings.customSections, settings.customFields));
+    const rows = [];
+
+    rows.push(['General', 'Examination Date', 'examDate', false]);
+    rows.push(['General', 'Examining Physician', 'physician', false]);
+
+    STANDARD_FIELDS.forEach(([section, arr]) => {
+      rows.push([section, 'Show entire section', section, true]);
+      arr.forEach(([id, label]) => rows.push([section, label, id, false]));
+      if (section === 'Drug Test') {
+        settings.drugs.forEach((drug, i) => rows.push([section, drug, 'drug_' + i, false]));
+      }
+      settings.customFields
+        .filter(cf => cf.sectionKey === section)
+        .forEach(cf => rows.push([section, `${cf.label} (Custom)`, 'cf_' + cf.id, false]));
+    });
+
+    settings.customSections.forEach(cs => {
+      const sKey = 'csec_' + cs.id;
+      rows.push([cs.title, 'Show entire custom section', sKey, true]);
+      settings.customFields
+        .filter(cf => cf.sectionKey === sKey)
+        .forEach(cf => rows.push([cs.title, cf.label, 'cf_' + cf.id, false]));
+    });
+
+    $('visibilityRows').innerHTML = rows.map(([s, l, k, isSec]) => `
+      <tr class="${isSec ? 'section-row' : ''}">
+        <td><input type="checkbox" ${v[k] !== false ? 'checked' : ''} onchange="setVisibility('${esc(k)}', this.checked)"></td>
+        <td><b>${esc(s)}</b> — ${esc(l)}</td>
+      </tr>
+    `).join('');
+  };
+
+  window.setVisibility = function (k, on) {
+    const d = $('visibilityType').value;
+    if (!settings.visibility[d]) settings.visibility[d] = {};
+    settings.visibility[d][k] = on;
+    persist();
+    applyFormVisibility();
+    renderPreview();
+  };
+
+  window.toggleAllVisibility = function (on) {
+    const d = $('visibilityType').value;
+    const v = settings.visibility[d] || (settings.visibility[d] = {});
+    v.examDate = on;
+    v.physician = on;
+    STANDARD_FIELDS.forEach(([sec, arr]) => {
+      v[sec] = on;
+      arr.forEach(([id]) => { v[id] = on; });
+    });
+    settings.drugs.forEach((_, i) => { v['drug_' + i] = on; });
+    settings.customSections.forEach(cs => { v['csec_' + cs.id] = on; });
+    settings.customFields.forEach(cf => { v['cf_' + cf.id] = on; });
+
+    persist();
+    renderVisibility();
+    applyFormVisibility();
+    renderPreview();
+  };
+
+  window.applyFormVisibility = function () {
+    const showAll = $('showAllFormFields')?.checked;
+    document.querySelectorAll('#formPane [data-section]').forEach(el => {
+      const sec = el.getAttribute('data-section');
+      el.classList.toggle('hidden', !showAll && !visible(sec));
+    });
+    document.querySelectorAll('#formPane [data-vis]').forEach(el => {
+      const key = el.getAttribute('data-vis');
+      el.classList.toggle('hidden', !showAll && !visible(key));
+    });
+  };
+
+  function visible(k) {
+    const d = $('docType').value;
+    const v = settings.visibility[d] || {};
+    return v[k] !== false;
+  }
+
+  // ==========================================
+  // LIVE DOCUMENT PREVIEW RENDERING
+  // ==========================================
+  function itemById(id, value) {
+    if (!value || !visible(id)) return '';
+    return `<div class="doc-item"><b>${esc(standardFieldLabels[id] || id)}:</b> ${esc(value)}</div>`;
+  }
+
+  function customItem(label, value, key, full = false) {
+    if (!value || !visible(key)) return '';
+    return `<div class="doc-item${full ? ' full' : ''}"><b>${esc(label)}:</b> ${esc(value)}</div>`;
+  }
+
+  function getCustomItemsForSection(sectionKey) {
+    return settings.customFields
+      .filter(cf => cf.sectionKey === sectionKey)
+      .map(cf => {
+        const key = 'cf_' + cf.id;
+        const v = val('input_' + key);
+        return customItem(cf.label, v, key, cf.type === 'textarea');
+      });
+  }
+
+  function section(title, inner, key) {
+    if (!visible(key) || !inner) return '';
+    return `<section class="doc-section"><h4>${esc(title)}</h4>${inner}</section>`;
+  }
+
+  function grid(items) {
+    const s = items.filter(Boolean).join('');
+    return s ? `<div class="doc-grid">${s}</div>` : '';
+  }
+
+  function listFrom(id) {
+    return val(id).split('\n').map(x => x.trim()).filter(Boolean);
+  }
+
+  function bulletSection(title, id, key) {
+    const a = listFrom(id);
+    const customExtra = grid(getCustomItemsForSection(key));
+    const listHtml = visible(id) && a.length ? `<ul class="doc-list">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+    return section(title, listHtml + customExtra, key);
+  }
+
+  window.renderPreview = function () {
+    const d = $('docType').value;
+    const phys = settings.physicians[Number($('physicianSelect').value)] || null;
+    const date = dateFmt(val('examDate'));
+    const pName = val('patientName');
+
+    let body = '';
+
+    body += section('Patient Information', grid([
+      itemById('patientName', pName),
+      itemById('age', val('age')),
+      itemById('birthday', dateFmt(val('birthday'))),
+      itemById('phone', val('phone')),
+      itemById('citizenId', val('citizenId')),
+      ...getCustomItemsForSection('Patient Information')
+    ]), 'Patient Information');
+
+    body += section('Chief Complaint & Triage', grid([
+      itemById('complaint', val('complaint')),
+      itemById('painScore', val('painScore')),
+      ...getCustomItemsForSection('Chief Complaint & Triage')
+    ]), 'Chief Complaint & Triage');
+
+    const histText = visible('history') && val('history') ? `<div class="doc-text">${esc(val('history'))}</div>` : '';
+    const histCustom = grid(getCustomItemsForSection('Medical History'));
+    body += section('Medical History', histText + histCustom, 'Medical History');
+
+    body += section('Physical Examination', grid([
+      itemById('chestWall', val('chestWall')),
+      itemById('physicalBreathing', val('physicalBreathing')),
+      itemById('physicalPulse', val('physicalPulse')),
+      itemById('skin', val('skin')),
+      itemById('neurological', val('neurological')),
+      itemById('wound', val('wound')),
+      ...getCustomItemsForSection('Physical Examination')
+    ]), 'Physical Examination');
+
+    body += section('Pulse Assessment', grid([
+      itemById('pulseRate', val('pulseRate')),
+      itemById('pulseRhythm', val('pulseRhythm')),
+      itemById('pulseStrength', val('pulseStrength')),
+      itemById('pulseSite', val('pulseSite')),
+      ...getCustomItemsForSection('Pulse Assessment')
+    ]), 'Pulse Assessment');
+
+    body += section('Breathing Check', grid([
+      itemById('breathingStatus', val('breathingStatus')),
+      itemById('breathingRate', val('breathingRate')),
+      itemById('rightAir', val('rightAir')),
+      itemById('leftAir', val('leftAir')),
+      itemById('rightAdded', val('rightAdded')),
+      itemById('leftAdded', val('leftAdded')),
+      itemById('likelyCause', val('likelyCause')),
+      ...getCustomItemsForSection('Breathing Check')
+    ]), 'Breathing Check');
+
+    const drugItems = settings.drugs.map((drug, i) => {
+      const r = $('drugResult' + i)?.value || '';
+      return customItem(drug, r, 'drug_' + i);
+    });
+    body += section('Drug Test', grid([...drugItems, ...getCustomItemsForSection('Drug Test')]), 'Drug Test');
+
+    body += section('X-Ray Report', grid([
+      itemById('xrayType', val('xrayType')),
+      itemById('xrayFindings', val('xrayFindings')),
+      itemById('xrayImpression', val('xrayImpression')),
+      ...getCustomItemsForSection('X-Ray Report')
+    ]), 'X-Ray Report');
+
+    body += bulletSection('Diagnosis / Medical Impressions', 'diagnosis', 'Diagnosis / Medical Impressions');
+    body += bulletSection('Treatment Provided', 'treatment', 'Treatment Provided');
+
+    const remText = visible('remarks') && val('remarks') ? `<div class="doc-text">${esc(val('remarks'))}</div>` : '';
+    const remCustom = grid(getCustomItemsForSection('Remarks / Recommendations / Validity'));
+    body += section('Remarks / Recommendations / Validity', remText + remCustom, 'Remarks / Recommendations / Validity');
+
+    // Render Custom Sections
+    settings.customSections.forEach(cs => {
+      const sKey = 'csec_' + cs.id;
+      body += section(cs.title, grid(getCustomItemsForSection(sKey)), sKey);
+    });
+
+    const gen = `<div class="doc-meta">${visible('examDate') ? `<span><b>Examination Date:</b> ${esc(date || '—')}</span>` : '<span></span>'}${visible('physician') && phys ? `<span><b>Examining Physician:</b> ${esc(phys.name)}</span>` : ''}</div>`;
+    const disclaimer = '<div style="margin-top:24px;font-size:9px;color:#9a6b37;text-align:center;border:1px solid #eadbbd;padding:6px">Los Santos, San Andreas Document — Not Valid to be used outside San Andreas</div>';
+
+    $('documentPreview').innerHTML = `
+      <div class="paper-head">
+        <img class="paper-logo" src="${settings.logo}" crossorigin="anonymous">
+        <div>
+          <div class="clinic-name">${esc(settings.clinicName || 'Lumina Health Clinic')}</div>
+          <div class="clinic-meta">${esc(settings.address)}${settings.address && settings.contact ? ' · ' : ''}${esc(settings.contact)}</div>
+        </div>
+      </div>
+      <h1 class="doc-title">${esc(d)}</h1>
+      ${gen}
+      ${body || '<p style="text-align:center;color:#8a9998;margin:55px 0">Complete the form to populate this document.</p>'}
+      ${disclaimer}
+      <div class="signature-area">
+        <div class="signature-box">
+          ${visible('physician') && phys?.signature ? `<img class="signature-img" src="${phys.signature}">` : '<div style="height:64px"></div>'}
+          <div class="signature-line">
+            <b>${esc(phys?.name || 'Examining Physician')}</b><br>
+            ${esc(phys?.title || 'Title / License Number')}
+          </div>
+        </div>
+      </div>
+      <div class="doc-footer">
+        ${esc(settings.clinicName)}${settings.contact ? ' · ' + esc(settings.contact) : ''} · Los Santos, San Andreas Document — Not Valid to be used outside San Andreas
+      </div>
+    `;
+  };
+
+  // ==========================================
+  // JSON EXPORT / IMPORT & RESET
+  // ==========================================
+  window.exportSettingsJSON = function () {
+    const blob = new Blob([JSON.stringify(settings, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${sanitizeRoomId(settings.clinicName)}_settings.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Settings exported as JSON');
+  };
+
+  window.importSettingsJSON = function (event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        settings = normalizeSettings(parsed);
+        applySettingsToUI();
+        persist(true);
+        showToast('Settings imported and synced!');
+      } catch {
+        showToast('Invalid JSON configuration file.', 'error');
+      }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  };
+
+  window.resetSettings = async function () {
+    const ok = await askConfirm(
+      'Reset Clinic Settings',
+      'Reset clinic header, document types, custom sections/fields, physicians, drug tests, and visibility to defaults for everyone in this room?'
+    );
+    if (!ok) return;
+
+    settings = {
+      clinicName: 'Lumina Health Clinic',
+      address: '',
+      contact: '',
+      logo: DEFAULT_LOGO,
+      docs: [...DEFAULT_DOCS],
+      physicians: [],
+      drugs: ['Cannabis', 'Cocaine', 'Opiates', 'Amphetamines'],
+      customSections: [],
+      customFields: [],
+      visibility: allVisibility()
+    };
+    applySettingsToUI();
+    persist(true);
+    showToast('Settings reset to defaults');
+  };
+
+  // ==========================================
+  // PNG EXPORT
+  // ==========================================
+  window.downloadPNG = async function () {
+    const node = $('documentPreview');
+    if (!window.html2canvas) {
+      showToast('PNG export library did not load. Check your connection.', 'error');
+      return;
+    }
+    try {
+      const canvas = await html2canvas(node, {
+        scale: 3,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: '#ffffff',
+        logging: false,
+        imageTimeout: 15000
+      });
+      const a = document.createElement('a');
+      a.download = `${$('docType').value.replace(/[^a-z0-9]+/gi, '_')}_roleplay.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      showToast('PNG downloaded');
+    } catch (e) {
+      console.error(e);
+      showToast('PNG export failed. Check logo/signature images.', 'error');
+    }
+  };
+
+  // Boot App
+  function init() {
+    $('examDate').value = new Date().toISOString().slice(0, 10);
+    setupSignature();
+    applySettingsToUI();
+    initFirebase();
+  }
+
+  init();
+</script>
+</body>
+</html>
